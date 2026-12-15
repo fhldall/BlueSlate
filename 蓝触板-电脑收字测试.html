@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>蓝触板 · 电脑端连打核对</title>
+<style>
+:root{--ink:#173f35;--faint:#526860;--canvas:#f5f5f0;--quiet:#eaf0eb;--line:#dbe3db;--accent:#116049;--warn:#984315}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.65 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+main{width:min(100% - 40px,1030px);margin:30px auto 20px}
+header,.line,.actions,.row,nav{display:flex;gap:15px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{padding-bottom:14px;border-bottom:1px solid var(--line)}
+header span{display:flex;align-items:center;gap:9px;font-weight:700}
+svg{display:block}
+small,.mute{font-size:13px;color:var(--faint)}
+h1{font-size:clamp(26px,3.4vw,34px);line-height:1.28;letter-spacing:-.6px;margin:21px 0 8px}
+p{margin:0 0 14px}
+nav{margin:14px 0;justify-content:flex-start;gap:10px}
+label{color:var(--faint);font-size:14px}
+select,button,input,textarea{font:inherit;color:inherit}
+select,button{background:white;border:1px solid #b6c9bd;padding:8px 15px;border-radius:10px;cursor:pointer}
+button:hover{filter:brightness(.96)}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #65a289;outline-offset:2px}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:650}
+button.simple{padding:7px 10px;font-size:14px}
+button[disabled],select[disabled]{cursor:default;opacity:.65}
+section{background:white;border:1px solid var(--line);border-radius:20px;padding:22px 26px;margin:12px 0 16px}
+.line{margin:0 0 12px;gap:6px}
+h2{font-size:18px;margin:0;font-weight:680}
+code,textarea{font:clamp(15px,2.3vw,21px)/1.5 Consolas,"Cascadia Code",monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+code{display:block;padding:8px 0 12px;color:var(--faint)}
+textarea{display:block;border:1px solid #8aa798;background:#f9fbf9;width:100%;padding:12px 14px;border-radius:12px;resize:vertical}
+textarea::placeholder{font:15px/1.6 "Microsoft YaHei UI",system-ui,sans-serif;color:#698076}
+textarea:focus{border-color:var(--accent)}
+#state{font-size:18px;font-weight:680;line-height:1.45;display:block;margin-top:16px}
+[data-kind=bad] #state,[data-kind=bad] #note{color:var(--warn)}
+#note{font-size:14px;color:var(--faint);margin-top:3px;min-height:1.5em}
+#bar{height:5px;border-radius:9px;background:#e1e9e2;overflow:hidden;margin:16px 0 10px}
+#fill{height:100%;width:0;background:var(--accent)}
+[data-kind=bad] #fill{background:#b86a30}
+.result{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;padding:4px 0 16px}
+.result b{display:block;font-size:clamp(22px,2.1vw,28px);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.actions{justify-content:flex-start;gap:9px}
+.actions :last-child{margin-left:auto}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px;font-variant-numeric:tabular-nums;text-align:left;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px 9px;white-space:nowrap}
+th{font-weight:500;color:var(--faint)}
+td:last-child,th:last-child{text-align:right}
+[hidden]{display:none !important}
+#share{margin-top:12px;font:14px/1.6 Consolas,"Microsoft YaHei UI",monospace}
+#empty{color:var(--faint);padding:6px 0 2px}
+section.history{padding-top:17px;padding-bottom:15px}
+#compare{margin-top:12px;white-space:pre-line;font-size:14px}
+#compare:empty{display:none}
+.foot{padding:0 3px;font-size:13px;color:var(--faint)}
+@media(max-width:680px){main{width:calc(100% - 24px);margin:14px auto}section{padding:16px}header{gap:6px}header small{font-size:12px}.result{grid-template-columns:repeat(2,1fr);gap:5px 18px}.actions :last-child{margin-left:0}.actions button{padding:8px 10px}.actions{gap:7px}nav{gap:6px}nav small{width:100%}select{padding:6px}code{font-size:15px}}
+</style></head>
+<body>
+<main>
+<header><span><svg role="img" aria-label="蓝触板" width="29" height="29" viewBox="0 0 108 108"><rect width="108" height="108" rx="28" fill="#17533f"/><path d="M34,33H74Q80,33 80,39V69Q80,75 74,75H34Q28,75 28,69V39Q28,33 34,33ZM28,63H80M54,63V75" stroke="#faf3e9" stroke-width="4" fill="none"/><path d="M47,42L57,48L53,49L56,53L54,54L51,50L48,52Z" fill="#faf3e9"/></svg>蓝触板　/　电脑端</span><small>本机离线 · 不上传、不保存输入正文</small></header>
+<h1>电脑收齐了这 38 个字符吗？</h1>
+<p>电脑切到英文，关闭大写锁定。点一下接收框，再用手机「设置 → 连打测试 → 发送」。每轮只发一次，发完前别切后台或转屏。</p>
+<nav aria-label="本轮标签">
+<label>连接 <select id="transport"><option>经典蓝牙</option><option>BLE 单通道</option><option>BLE 分通道</option><option>未确认</option></select></label>
+<label>节奏 <select id="pace"><option>快打</option><option>稳妥</option><option>未确认</option></select></label>
+<small>按手机当前设置选择，仅用于比较，不会切换设备。</small>
+</nav>
+<section id="panel">
+<div class="line"><h2>接收框</h2><small>固定样本 · 包含 3 个空格，末尾连续 8 个 a</small></div>
+<code id="ref">abc123abc hello nihaozhongguo aaaaaaaa</code>
+<textarea id="field" rows="2" maxlength="128" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="固定样本接收框" placeholder="点这里，等手机发送。请勿粘贴文字。"></textarea>
+<div role="status" aria-live="polite" aria-atomic="true"><span id="state">等待第一字</span><div id="note"></div></div>
+<div id="bar"><div id="fill"></div></div>
+<div class="result">
+<div><small>收到字符</small><b id="count">0 / 38</b></div>
+<div><small>电脑首字到末字</small><b id="span">—</b></div>
+<div><small>字符间隔 P95</small><b id="p95">—</b></div>
+<div><small>最长间隔</small><b id="long">—</b></div>
+</div>
+<div class="actions"><button type="button" id="again" class="main">重新测试</button><button type="button" id="zero" class="simple">手机已发完，电脑没收到</button><button type="button" id="export" class="simple" disabled>复制本轮摘要</button></div>
+<textarea id="share" rows="3" readonly hidden aria-label="本轮摘要"></textarea>
+</section>
+<section class="history">
+<div class="line"><h2>本页记录</h2><small>保留最近 12 轮，刷新即清空</small></div>
+<div id="empty">首字后静置 1.2 秒自动统计。晚到的字符会更新本轮。</div>
+<div class="wrap"><table id="records" hidden><thead><tr><th>轮次</th><th>连接 / 节奏</th><th>结果</th><th>字符</th><th>首末</th><th>P95</th><th>最长</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="compare"></div>
+</section>
+<div class="foot"><p>本页只观察接收框里的逐键输入，不能识别键盘来自哪台设备。请在手机的「延迟诊断」核对本轮状态。手机完成发送后，仍需确认电脑是否收齐。两端计时起点不同，不能相减得出无线延迟。P95 指约 95% 的间隔不超过这个值。</p></div>
+</main>
+<script>
+'use strict';
+const e=id=>document.getElementById(id), box=e('field'), ref=e('ref').textContent;
+const quiet=1200, fmt=v=>v==null?'—':Math.round(v*10)/10+' ms';
+function dist(want,got){
+ const m=want.length,n=got.length,M=Array.from({length:m+1},()=>Array(n+1).fill(0));
+ for(let i=0;i<=m;i++)M[i][0]=i;
+ for(let j=0;j<=n;j++)M[0][j]=j;
+ for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){
+  M[i][j]=Math.min(M[i-1][j]+1,M[i][j-1]+1,M[i-1][j-1]+(want[i-1]!==got[j-1]));
+  if(i>1&&j>1&&want[i-1]===got[j-2]&&want[i-2]===got[j-1])M[i][j]=Math.min(M[i][j],M[i-2][j-2]+1);
+ }
+ let missing=0,extra=0,wrong=0,swap=0,i=m,j=n,first=0;
+ while(first<m&&first<n&&want[first]===got[first])first++;
+ while(i||j){
+  if(i&&j&&want[i-1]===got[j-1]){i--;j--;}
+  else if(i>1&&j>1&&want[i-1]===got[j-2]&&want[i-2]===got[j-1]&&M[i][j]===M[i-2][j-2]+1){swap++;i-=2;j-=2;}
+  else if(i&&j&&M[i][j]===M[i-1][j-1]+1){wrong++;i--;j--;}
+  else if(i&&M[i][j]===M[i-1][j]+1){missing++;i--;}
+  else{extra++;j--;}
+ }
+ return {missing,extra,wrong,swap,first:first+1};
+}
+function details(d){
+ return [['缺',d.missing],['多',d.extra],['错',d.wrong],['相邻调换',d.swap]].filter(a=>a[1]).map(a=>a.join(' ')).join(' · ');
+}
+function stats(times){
+ const delta=times.slice(1).map((t,i)=>Math.max(0,t-times[i])).sort((a,b)=>a-b);
+ if(!delta.length)return {span:null,p95:null,long:null};
+ return {span:times.at(-1)-times[0],p95:delta[Math.ceil(delta.length*.95)-1],long:delta.at(-1)};
+}
+let round=1,rows=[],stage='ready',reason='',letters='',times=[],timer=null,held='',manual=false;
+function group(){return e('transport').value+' / '+e('pace').value}
+function modeLock(stop){e('transport').disabled=e('pace').disabled=stop}
+function setTitle(state,note,bad=false){
+ e('state').textContent=state;e('note').textContent=note;e('panel').dataset.kind=bad?'bad':'normal';
+}
+function numbers(data){
+ e('count').textContent=letters.length+' / '+ref.length;
+ for(const k of ['span','p95','long'])e(k).textContent=fmt(data[k]);
+ e('fill').style.width=100*Math.min(letters.length/ref.length,1)+'%';
+}
+function current(){
+ const ok=!reason&&!manual&&letters===ref;
+ const state=reason?'无效 · '+reason:manual?'未收到（手动）':ok?'文字匹配':details(dist(ref,letters));
+ return {id:round,label:group(),ok,invalid:!!reason,count:letters.length,state,...stats(reason?[]:times)};
+}
+function allRows(){
+ const list=rows.slice();if(stage==='done'||stage==='bad')list.push(current());return list.slice(-12);
+}
+function paintHistory(){
+ const list=allRows();
+ e('empty').hidden=list.length>0;e('records').hidden=!list.length;
+ const body=e('rows');body.replaceChildren();
+ for(const r of list.slice().reverse()){
+  const tr=document.createElement('tr');
+  for(const val of [r.id,r.label,r.state,r.count,fmt(r.span),fmt(r.p95),fmt(r.long)]){
+   const td=document.createElement('td');td.textContent=String(val);tr.appendChild(td);
+  }
+  body.appendChild(tr);
+ }
+ const groups=new Map();
+ for(const r of list){if(!r.invalid){if(!groups.has(r.label))groups.set(r.label,[]);groups.get(r.label).push(r)}}
+ const summary=[];
+ for(const [g,rs] of groups){
+  const spans=rs.filter(r=>r.ok&&r.span!==null).map(r=>r.span).sort((a,b)=>a-b);
+  const i=Math.floor(spans.length/2);
+  const med=!spans.length?null:spans.length%2?spans[i]:(spans[i-1]+spans[i])/2;
+  summary.push(g+'：文字匹配 '+spans.length+'/'+rs.length+' 轮；匹配轮首末中位数 '+fmt(med));
+ }
+ e('compare').textContent=summary.join('\n');
+}
+function busy(){
+ stage='running';e('export').textContent='复制本轮摘要';modeLock(true);e('zero').hidden=true;e('export').disabled=true;e('share').hidden=true;
+ e('again').textContent='放弃本轮，重测';
+ setTitle(letters.length<ref.length?'正在接收…':'核对中…','请等最后一个字符后 1.2 秒，别切换窗口。');
+}
+function settle(){
+ if(reason||manual||stage!=='running')return;
+ if(held){invalid('按键未对应到文字');return}
+ const r=current();
+ stage='done';e('again').textContent='下一轮';e('export').disabled=false;
+ if(r.ok)setTitle('38 个字符全部匹配','本轮逐字到达、顺序正确。仍需和手机本轮的发送状态核对。');
+ else{
+  const d=dist(ref,letters);
+  const tail=letters.startsWith(ref.slice(0,-8))&&/^a*$/.test(letters.slice(-8+ref.length));
+  setTitle('文字不一致 · '+r.state,
+   (tail?'末尾连续 a 的数量不同，无法确定是哪一个。':'从第 '+d.first+' 个位置开始不同。')+
+   '这是最少编辑的一种解释，不直接判定蓝牙丢包。晚到的字会更新结果。',true);
+ }
+ numbers(r);paintHistory();
+}
+function wait(){clearTimeout(timer);timer=setTimeout(settle,quiet)}
+function invalid(why){
+ if(stage==='bad'||manual)return;
+ clearTimeout(timer);reason=why;stage='bad';held='';box.readOnly=true;modeLock(true);
+ e('again').textContent='重新测试';e('zero').hidden=true;e('export').disabled=false;e('share').hidden=true;
+ setTitle('本轮无效 · '+why,'请切到英文，关闭大写锁定，点「重新测试」。这轮不计入比较。',true);
+ numbers(current());paintHistory();
+}
+function reset(){
+ clearTimeout(timer);
+ if(stage==='done'||stage==='bad')rows=allRows();
+ if(stage!=='ready')round++;
+ stage='ready';reason='';times=[];letters='';held='';manual=false;box.value='';box.readOnly=false;
+ e('again').textContent='重新测试';e('export').disabled=true;e('zero').hidden=false;e('share').hidden=true;
+ modeLock(false);numbers(stats([]));paintHistory();
+ setTitle('等待第一字','只接收本轮固定样本。不需要手动按开始。');
+ box.focus({preventScroll:true});
+}
+function inputGate(event){
+ if(manual||stage==='bad')return;
+ if(event.isComposing||/composition/i.test(event.inputType||'')){invalid('输入法组词');return;}
+ if(event.inputType==='insertFromPaste'||event.inputType==='insertFromDrop'){invalid('粘贴或拖放');return;}
+ if(!event.isTrusted){invalid('非浏览器键入');return;}
+ if(event.inputType!=='insertText'){invalid('修改或非逐字输入');return;}
+ if(typeof event.data!=='string'||event.data.length!==1){invalid('一次输入多字');return;}
+ if(!/^[ -~]$/.test(event.data)){invalid('非英文输入');return;}
+ if(!held||held!==event.data){invalid('未对应逐键按下');return;}
+ if(event.type==='beforeinput'&&(box.selectionStart!==letters.length||box.selectionEnd!==letters.length)){
+  invalid('移动或替换文字');return;
+ }
+ if(event.type!=='input')return;
+ if(box.value!==letters+event.data){invalid('不是逐字追加');return;}
+ const t=event.timeStamp;
+ if(!Number.isFinite(t)||(times.length&&t<times.at(-1))){invalid('事件时间异常');return;}
+ letters=box.value;held='';times.push(t);numbers(stats(times));wait();
+}
+box.addEventListener('keydown',event=>{
+ if(manual||stage==='bad')return;
+ if(event.isComposing||event.keyCode===229){invalid('输入法组词');return;}
+ if(event.key==='Tab'){if(stage==='running')invalid('接收框失焦');return;}
+ if(event.ctrlKey||event.metaKey||event.altKey||['Alt','Meta','Control','Shift'].includes(event.key))return;
+ if(!event.isTrusted){invalid('非浏览器键入');return;}
+ if(event.getModifierState?.('CapsLock')){invalid('大写锁定开启');return;}
+ if(event.repeat){invalid('系统长按重复');return;}
+ if(!/^[ -~]$/.test(event.key)){invalid('修改或非样本按键');return;}
+ if(held){invalid('按键未对应到文字');return;}
+ if(stage==='done'){busy();paintHistory()}else if(stage==='ready')busy();
+ held=event.key; wait();
+});
+box.addEventListener('paste',ev=>{ev.preventDefault();invalid('粘贴文字')});
+box.addEventListener('drop',ev=>{ev.preventDefault();invalid('拖入文字')});
+box.addEventListener('compositionstart',()=>invalid('输入法组词'));
+box.addEventListener('beforeinput',event=>{inputGate(event);if(stage==='bad')event.preventDefault()});
+box.addEventListener('input',inputGate);
+function focusLost(){if(stage==='running')invalid('途中失焦')}
+box.addEventListener('blur',focusLost);
+window.addEventListener('blur',focusLost);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)focusLost()});
+for(const id of ['pace','transport'])e(id).addEventListener('change',()=>box.focus({preventScroll:true}));
+e('zero').addEventListener('click',()=>{
+ if(stage!=='ready'||letters.length||box.value)return;
+ manual=true;stage='done';box.readOnly=true;modeLock(true);e('zero').hidden=true;e('export').disabled=false;e('again').textContent='下一轮';
+ setTitle('此页未收到字符 · 手动记录','本页无法判断手机是否发出。请先核对连接、输入焦点和手机的本轮状态。',true);paintHistory();
+});
+e('again').addEventListener('click',reset);
+function summary(r){
+ return '蓝触板 · 电脑端第 '+r.id+' 轮｜'+r.label+'｜'+r.state+'｜逐字接收 '+r.count+'/'+ref.length+
+  '｜电脑首末 '+fmt(r.span)+'，P95 '+fmt(r.p95)+'，最长 '+fmt(r.long)+'。不含首字前等待，不能据此认定无线延迟。';
+}
+e('export').addEventListener('click',async()=>{
+ if(stage!=='done'&&stage!=='bad')return;
+ const text=summary(current());const field=e('share');field.value=text;field.hidden=false;
+ try{await navigator.clipboard.writeText(text);e('export').textContent='摘要已复制'}
+ catch{field.focus();field.select();e('export').textContent='已选中，按 Ctrl+C'}
+});
+e('again').addEventListener('click',()=>{e('export').textContent='复制本轮摘要'});
+reset();
+</script></body></html>
