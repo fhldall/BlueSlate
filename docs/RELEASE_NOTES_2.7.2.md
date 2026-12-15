@@ -16,8 +16,8 @@
   - Added a guided **Pair New Device** prompt and a one-time connection timeout troubleshooting dialog with a 1-tap shortcut to system Bluetooth settings.
 - **Migration from older builds / previous BLE settings**:
   - For **same-package upgrades** where BLE was previously enabled, `v2.7.2` automatically falls back to Classic Bluetooth (`ble=false`) with a clear one-time notice.
-  - For **older builds using a different package name**, Android treats them as separate apps and **will not upgrade in place**: uninstall the older app first (to avoid two apps competing for the HID service), then install `v2.7.2`.
-  - System Bluetooth pairings are **never deleted automatically**. If a previous BLE-only pairing cannot be reused over Classic Bluetooth, remove the old pairing manually in system Bluetooth settings on both devices and pair again.
+  - For **older builds using a different package name**, Android treats them as separate apps and **will not upgrade in place**: stop (or optionally uninstall) the older app first to avoid two apps competing for the HID service, then use `v2.7.2`.
+  - System Bluetooth pairings are **never deleted automatically**. If it cannot connect over Classic Bluetooth, remove the old pairing manually in system Bluetooth settings on both devices and pair again.
 - **Unchanged Classic Bluetooth behavior**:
   - Classic Bluetooth touchpad, mouse, keyboard (8-byte / 9-byte), media keys, portrait phone input + `1–9` host IME picker, secondary symbols popup, burst typing pace, and bilingual UI remain unchanged from `v2.7.1`.
 
@@ -41,7 +41,7 @@
   - 新增配对引导与连接超时排查弹窗，提供一键直达手机系统蓝牙设置的快捷按钮。
 - **旧版本与 BLE 配置迁移说明**：
   - **同包名覆盖升级**且此前曾选择 BLE 模式的用户，升级后会自动切回经典蓝牙并弹出一次说明提示。
-  - 若此前安装过**旧包名版本**，Android 会将其视为独立应用、**不会原地覆盖升级**：请先手动卸载旧版（避免同时运行争用键鼠服务），再安装 `v2.7.2`。
-  - 应用**不会自动删除系统蓝牙配对**；如果旧的仅 BLE 配对无法在经典模式下复用，请在手机和电脑/平板的系统蓝牙设置中手动取消旧配对后重新配对。
+  - 若此前安装过**旧包名版本**，Android 会将其视为独立应用、**不会原地覆盖升级**：使用新版前请先停用旧版（或按需卸载，避免同时运行争用键鼠服务）。
+  - 应用**不会自动删除系统蓝牙配对**；如果无法在经典模式下连接，请在手机和电脑/平板的系统蓝牙设置中手动取消旧配对后重新配对。
 - **经典蓝牙体验保持不变**：
   - 经典蓝牙下的键鼠、媒体键、竖屏输入法与 `1~9` 电脑选词、二级特殊符号、连打节奏与中英双语界面均与 `v2.7.1` 一致。
