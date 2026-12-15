@@ -1,6 +1,6 @@
 # 实现和兼容性
 
-应用使用 Android 的公开蓝牙接口。经典蓝牙通过 BluetoothHidDevice 注册键鼠服务，BLE 通过 BluetoothGattServer 提供特征值和通知。`v2.7.2` 通过 `Link.BLE_ENABLED = false` 暂时关闭 BLE 键鼠模式（保留 `BleLink.java` 源码供后续核实 BLE PnP ID 规范后再启用），运行时仅使用经典蓝牙且不会自动回退到 BLE；配对流程中短时拉起 `ConnectionService` 前台保活，防止 Android 14/15 弹出系统配对框时注销 `0x1124` 服务；旧配置为 BLE 时自动切回经典蓝牙并提示用户必要时手动重新配对，不自动删除系统配对。
+应用使用 Android 的公开蓝牙接口。经典蓝牙通过 BluetoothHidDevice 注册键鼠服务，BLE 通过 BluetoothGattServer 提供特征值和通知。`v2.7.2` 通过 `Link.BLE_ENABLED = false` 暂时关闭 BLE 键鼠模式（保留 `BleLink.java` 源码供后续核实 BLE PnP ID 规范后再启用），运行时仅使用经典蓝牙且不会自动回退到 BLE；配对流程中短时拉起 `ConnectionService` 前台保活，防止 Android 14/15 弹出系统配对框时注销 `0x1124` 服务；同包名覆盖升级时若旧配置为 BLE 会自动切回经典蓝牙并提示用户必要时手动重新配对（不自动删除系统配对）；旧包名版本会被系统视为独立应用、不会原地升级，需先卸载并在两端删除旧 BLE 配对后重配。
 
 ## 数据路径
 

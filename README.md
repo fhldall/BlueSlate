@@ -27,7 +27,7 @@
 
 - **Ultra-lightweight (~95 KB APK)**: Pure Java + Android SDK with zero third-party dependencies and no Gradle required. Builds offline in seconds.
 - **Zero companion software**: Presents itself as a standard Bluetooth HID peripheral (Keyboard + Mouse + Consumer Control).
-- **Classic Bluetooth HID (`v2.7.2`)**: Uses Android's standard `BluetoothHidDevice` profile with automatic foreground keepalive during pairing (prevents Android 14/15 from dropping `0x1124` when system passkey dialogs appear). **BLE HID mode is temporarily disabled** while BLE Device Information (PnP ID) metadata is being reviewed (source code is retained for a future fix). Users upgrading from a previous BLE setting automatically fall back to Classic Bluetooth; BlueSlate never auto-deletes system pairings.
+- **Classic Bluetooth HID (`v2.7.2`)**: Uses Android's standard `BluetoothHidDevice` profile with automatic foreground keepalive during pairing (prevents Android 14/15 from dropping `0x1124` when system passkey dialogs appear). **BLE HID mode is temporarily disabled** while BLE Device Information (PnP ID) metadata is being reviewed (source code is retained for a future fix). Same-package upgrades from a previous BLE setting fall back to Classic Bluetooth automatically; if you previously installed an older build with a different package name, uninstall it first (it will not upgrade in place) and remove any old BLE pairing on both devices before pairing again.
 - **Privacy by design**: Declares **no `INTERNET`**, **no Location**, **no Storage**, and **no Accessibility** permissions. Zero ads, zero accounts, zero analytics.
 - **Polished daily typing UX**:
   - Uses your phone's normal IME without triggering OEM "secure/password keyboard" hijacks.
@@ -39,24 +39,25 @@
 
 ## Supported Hosts
 
-**Controller (Phone)**: Android 9.0 (API 28) or newer with Bluetooth.
+**Controller (Phone)**: Android 9.0 (API 28) or newer with Bluetooth and system support for Android's standard `BluetoothHidDevice` profile (some OEM ROMs may restrict or omit this API).
 
-**Host (Target)**: Any system that accepts standard Bluetooth HID keyboards and mice works without installing companion software:
+**Host (Target)**: Systems supporting standard Classic Bluetooth HID keyboards and mice are expected to work without companion software (platforms other than Windows 11 are pending community hardware verification):
 
 | Host Platform | Companion App | Protocol | Status & Notes |
 | --- | --- | --- | --- |
-| **Windows 10 / 11** | None | Classic BT HID | **Hardware verified on `v2.7.2`** (Android 15 + Windows 11: pairing, mouse, scroll rail, 38/38 burst keys, restart auto-reconnect) |
-| **macOS** | None | Standard Classic BT HID | Standard HID (`Win` key sends `GUI / Command ⌘`); community testing welcome |
-| **Linux / SteamOS / ChromeOS** | None | Standard Classic BT HID | Standard HID; community testing welcome |
-| **iPadOS / iOS** | None | Standard Classic BT HID | Standard HID (`Win` → `⌘`); BLE is temporarily disabled in `v2.7.2`, community Classic HID testing welcome |
-| **Android / Android TV / TV Box** | None | Standard Classic BT HID | Standard HID; handy for couch navigation, search, and general typing (do not send passwords, 2FA codes, or secrets); community testing welcome |
+| **Windows 11** | None | Classic BT HID | **Hardware verified on `v2.7.2`** (Android 15 + Windows 11: pairing, mouse, scroll rail, 38/38 burst keys, restart auto-reconnect) |
+| **Windows 10** | None | Standard Classic BT HID | Expected compatible, pending community hardware feedback; standard HID |
+| **macOS** | None | Standard Classic BT HID | Expected compatible, pending community hardware feedback; standard HID (`Win` key sends `GUI / Command ⌘`) |
+| **Linux / SteamOS / ChromeOS** | None | Standard Classic BT HID | Expected compatible, pending community hardware feedback; standard HID |
+| **iPadOS / iOS** | None | Standard Classic BT HID | Expected compatible, pending community hardware feedback; standard HID (`Win` → `⌘`; BLE is temporarily disabled in `v2.7.2`) |
+| **Android / Android TV / TV Box** | None | Standard Classic BT HID | Expected compatible, pending community hardware feedback; standard HID, handy for couch navigation, search, and general typing (do not send passwords, 2FA codes, or secrets) |
 
 ## Transports
 
 | Mode | Underlying API | Status in v2.7.2 | Notes |
 | --- | --- | --- | --- |
 | **Classic Bluetooth HID** | `BluetoothHidDevice` | **Enabled** | Supports 8-byte & 9-byte keyboard report formats and Mouse-Only mode; requires a phone ROM that exposes Android's `BluetoothHidDevice` profile. |
-| **BLE HID** | `BluetoothGattServer` (`0x1812`) | **Temporarily disabled** | Source retained in `BleLink.java`, disabled at runtime pending BLE PnP ID verification. Upgrades from old BLE settings automatically fall back to Classic Bluetooth. |
+| **BLE HID** | `BluetoothGattServer` (`0x1812`) | **Temporarily disabled** | Source retained in `BleLink.java`, disabled at runtime pending BLE PnP ID verification. Same-package upgrades from old BLE settings fall back to Classic Bluetooth; older builds with a different package name must be uninstalled first. |
 
 ## Features & Controls
 
@@ -89,7 +90,7 @@
 1. Install the APK (from **Releases** or built from source), enable Bluetooth, launch **BlueSlate**, and allow **Nearby Devices** permission. Pair only with hosts you trust.
 2. Tap **Connect → Pair New Device** (keep BlueSlate in the foreground), then add this phone from your computer or tablet's Bluetooth settings.
 3. Open a blank document on the host and test pointer movement and typing.
-4. **Upgrading from an older BLE setting**: `v2.7.2` automatically switches back to Classic Bluetooth and never deletes your system Bluetooth pairings. If a previous BLE-only pairing cannot reconnect, manually remove the old pairing on both devices and pair again.
+4. **Migrating from an older build or BLE mode**: Older builds using a different package name are treated by Android as a separate app and **will not upgrade in place** — uninstall the old app first (to avoid two apps competing for the Bluetooth HID service), manually remove any old BLE pairing on both phone and host, and re-pair over Classic Bluetooth. Same-package upgrades automatically fall back to Classic Bluetooth and never auto-delete system pairings.
 
 ## Permissions & Privacy
 
@@ -122,7 +123,7 @@ See [docs/BUILD.md](docs/BUILD.md) for signing details and PowerShell examples.
 
 - **Dropped or swapped letters while typing fast**: Classic BT defaults to **Safe typing pace** (`50 ms` interval, saved per host & mode). Re-enable it if characters drop, or open [the offline host typing test page](蓝触板-电脑收字测试.html) locally in your host browser and run **Settings → Burst Typing Test** (`38` ASCII chars) to verify.
 - **Touchpad works, keyboard does not**: Try toggling **8-byte / 9-byte keyboard report** in Settings, then remove old pairings on both sides and re-pair.
-- **Upgraded from BLE mode and cannot reconnect**: BLE mode is temporarily disabled in `v2.7.2`. Remove the previous BLE pairing manually in both the phone and host Bluetooth settings, then tap **Connect → Pair New Device** to pair over Classic Bluetooth.
+- **Migrated from an older build / BLE mode and cannot reconnect**: BLE mode is temporarily disabled in `v2.7.2`. Uninstall any older build using a different package name first, remove the previous BLE pairing manually in both the phone and host Bluetooth settings, then tap **Connect → Pair New Device** to pair over Classic Bluetooth.
 - **Stop queued text immediately**: Tap the top status bar to abort queued typing at once.
 
 ## Documentation & License
