@@ -22,8 +22,9 @@ final class KeyState {
         if(!down.isEmpty())used|=flag;
     }
     void lift(int flag,boolean cancel){
+        boolean wasHeld=(held&flag)!=0;
         held&=~flag;
-        if(!cancel && (used&flag)==0)latched^=flag;
+        if(wasHeld && !cancel && (used&flag)==0)latched^=flag;
         used&=~flag;
     }
     int mods(){return held|latched;}

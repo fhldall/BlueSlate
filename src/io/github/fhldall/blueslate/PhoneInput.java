@@ -18,8 +18,8 @@ final class PhoneInput extends EditText {
             if(im!=null)im.restartInput(this);
         }
     }
-    void backspaceOne(){
-        if(ui.phone!=this)return;
+    boolean backspaceOne(){
+        if(ui.phone!=this)return false;
         if(!sent.isEmpty() || !recent.isEmpty()){
             if(ui.type("\b")){
                 if(!sent.isEmpty()){
@@ -30,10 +30,11 @@ final class PhoneInput extends EditText {
                 recent=Typing.trackPinyin(recent,"\b");
                 if(sent.isEmpty() && recent.isEmpty())clearComposing();
                 else ui.syncPickMode();
+                return true;
             }
-            return;
+            return false;
         }
-        ui.type("\b");
+        return ui.type("\b");
     }
     void commitEnter(){
         if(ui.phone!=this)return;

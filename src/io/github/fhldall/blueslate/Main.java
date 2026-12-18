@@ -103,10 +103,21 @@ public final class Main extends Activity {
     int page;
     boolean fullscreen,imeVisible,reverseScroll,inertia,combo,pickBar,pickActive,pickDismissed,threeFinger,zoom;
     float scrollSpeed;
-    boolean tapFeedback,moveFeedback;
+    boolean tapFeedback,moveFeedback,keyFeedback;
+    View hapticAnchor;
     void padClick(View view){
         if(tapFeedback && link.host!=null)
             view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+    }
+    boolean keyReady(){
+        return link!=null && link.host!=null && !link.mouseOnly && !link.closed && link.switching==null
+            && (!link.bleMode || (link.ble!=null && link.ble.keyboardReady()));
+    }
+    void keyTap(View view){
+        if(!keyFeedback || !keyReady())return;
+        View target=hapticAnchor!=null && hapticAnchor.isAttachedToWindow()?hapticAnchor
+            :view!=null && view.isAttachedToWindow()?view:getWindow().getDecorView();
+        if(target!=null)target.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
     }
     TextView lights;
     TextView[] nav=new TextView[4];
@@ -147,6 +158,7 @@ public final class Main extends Activity {
         Lang.apply(prefs.getString("lang","auto"));
         tapFeedback=prefs.getBoolean("tapFeedback",true);
         moveFeedback=prefs.getBoolean("moveFeedback",false);
+        keyFeedback=prefs.getBoolean("keyFeedback",true);
         wide=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         if(prefs.getBoolean("sage",false)){BG=0xffedf3ee;BOX=0xffd7e4dc;SAGE=0xff335d4b;CLAY=0xffc3d7c6;}
         else {BG=0xfff4eee6;BOX=0xffe3dbd1;SAGE=0xff496856;CLAY=0xffdfc9be;}
@@ -158,6 +170,7 @@ public final class Main extends Activity {
         zoom=prefs.getBoolean("zoom",true);
         actions=new Actions(this);
         LinearLayout root=layout(false);
+        hapticAnchor=root;
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         root.setBackgroundColor(BG);
         root.setOnApplyWindowInsetsListener((v,i)->{
@@ -340,6 +353,7 @@ public final class Main extends Activity {
         add(box,label(Lang.t("触摸板与输入","Touchpad & Input"),18,SAGE),-1,44,0,0);
         option(box,Lang.t("点击与拖拽震动","Haptics for clicks & drags"),"tapFeedback",true,on->tapFeedback=on);
         option(box,Lang.t("移动与滚动轻震","Light haptics while moving/scrolling"),"moveFeedback",false,on->moveFeedback=on);
+        option(box,Lang.t("按键震动 · 键盘与快捷键","Key haptics · Keyboard & shortcuts"),"keyFeedback",true,on->keyFeedback=on);
         slider(box,Lang.t("指针速度","Pointer speed"),"speed",20,45);slider(box,Lang.t("滚动速度","Scroll speed"),"wheel",8,28);
         option(box,Lang.t("反转双指滚动方向","Reverse 2-finger scroll"),"reverse",false,on->reverseScroll=on);
         option(box,Lang.t("惯性滚动","Scroll inertia"),"inertia",true,on->inertia=on);
@@ -357,7 +371,7 @@ public final class Main extends Activity {
         String langName="zh".equals(langMode)?"简体中文":"en".equals(langMode)?"English":Lang.t("跟随系统","System");
         add(box,button("Language / 语言 · "+langName,v->chooseLanguage()),-1,48,0,3);
         add(box,button(Lang.t("连接和手势帮助","Connection & Gesture Help"),v->help()),-1,48,0,3);
-        add(box,label(Lang.t("蓝触板 2.7.2   ·   纯经典蓝牙","BlueSlate 2.7.2   ·   Classic Bluetooth HID"),13,MUTED),-1,42,0,0);
+        add(box,label(Lang.t("蓝触板 2.7.4   ·   纯经典蓝牙","BlueSlate 2.7.4   ·   Classic Bluetooth HID"),13,MUTED),-1,42,0,0);
     }
     void openBluetoothSettings(){
         try{startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));}
@@ -571,24 +585,31 @@ public final class Main extends Activity {
             .setNegativeButton(Lang.t("取消","Cancel"),null).show();
     }
     final Runnable mediaUp=()->link.media(0);
-    void mediaTap(int usage){
-        if(!canType())return;
+    boolean mediaTap(int usage){
+        if(!canType())return false;
         link.handler.removeCallbacks(mediaUp);
         link.media(usage);link.handler.postDelayed(mediaUp,65);
+        return true;
     }
-    void shortcut(int mask,int code){
-        if(!canType() || chord.busy())return;
-        enqueue((mask<<8)|code);
+    boolean shortcut(int mask,int code){
+        if(mask==0 && code==0)return false;
+        if(!canType() || chord.busy())return false;
+        if(code!=0 && !(mask==8 && code==44))return enqueue((mask<<8)|code);
+        if(pendingText>=1024){toast(Lang.t("输入队列已满","Input queue full"));return false;}
+        submit(new int[]{(mask<<8)|code},false,true);
+        return true;
     }
-    void enqueue(int stroke){
-        if(!canType() || chord.busy())return;
-        if(pendingText>=1024){toast(Lang.t("输入队列已满","Input queue full"));return;}
+    boolean enqueue(int stroke){
+        if(!canType() || chord.busy())return false;
+        if(pendingText>=1024){toast(Lang.t("输入队列已满","Input queue full"));return false;}
         submit(new int[]{stroke});
+        return true;
     }
     void submit(int[] batch){submit(batch,false);}
-    void submit(int[] batch,boolean test){
+    void submit(int[] batch,boolean test){submit(batch,test,false);}
+    void submit(int[] batch,boolean test,boolean exactModifiers){
         if(batch.length==0)return;
-        batch[0]|=chord.mods()<<8;
+        batch[0]|=(exactModifiers?chord.held:chord.mods())<<8;
         for(int i=1;i<batch.length;i++)batch[i]|=chord.held<<8;
         chord.used|=chord.held;
         if(chord.latched!=0){chord.latched=0;refreshMods();}
@@ -618,7 +639,8 @@ public final class Main extends Activity {
                 clearInputs();link.release();toast(Lang.t("键盘排队过长，已停止输入","Key queue overflow; stopped"));return;
             }
             if(run==null)run=link.new TextRun();
-            run.state(Reports.chord(chord.busy()?chord.mods():0,chord.codes()));
+            int mods=chord.busy()?chord.mods():chord.held&chord.used;
+            run.state(Reports.chord(mods,chord.codes()));
         }
         if(paintedMods!=chord.mods())refreshMods();
     }
@@ -626,7 +648,7 @@ public final class Main extends Activity {
         TextView v=button(name,null);
         v.setOnTouchListener((b,e)->{
             int a=e.getActionMasked();
-            if(a==0)chord.hold(flag);
+            if(a==0){chord.hold(flag);keyTap(b);}
             else if(a==1 || a==3)chord.lift(flag,a==3);
             else return true;
             emitKeys();return true;
@@ -643,6 +665,7 @@ public final class Main extends Activity {
                 if(phone!=null && (code==40 || code==41 || code==44))phone.clearComposing();
                 link.latency.keyTouch(SystemClock.uptimeMillis()-e.getEventTime());
                 if(!chord.press(code,link.compact?5:6)){toast(link.compact?Lang.t("最多同时按住五个普通键","Max 5 simultaneous keys"):Lang.t("最多同时按住六个普通键","Max 6 simultaneous keys"));return true;}
+                keyTap(view);
                 style(v,true);emitKeys();
             }else if(a==1 || a==3){
                 style(v,false);if(chord.release(code))emitKeys();
@@ -701,8 +724,8 @@ public final class Main extends Activity {
         boolean next=pickBar && hasPinyin && !pickDismissed && !fn;
         if(next!=pickActive){pickActive=next;controls();}
     }
-    void pickAction(LinearLayout r,String labelText,int base,boolean accent,Runnable action){
-        TextView v=button(labelText,view->action.run());
+    void pickAction(LinearLayout r,String labelText,int base,boolean accent,java.util.function.BooleanSupplier action){
+        TextView v=button(labelText,view->{if(action.getAsBoolean())keyTap(view);});
         style(v,accent,base);
         add(r,v,0,-1,1,2);
     }
@@ -716,17 +739,17 @@ public final class Main extends Activity {
         add(head,back,76,-1,0,2);
 
         LinearLayout mid=line(controls);
-        pickAction(mid,Lang.t("空格·第1","Space·1"),BOX,true,()->{if(!canType())return;if(phone!=null)phone.clearComposing();enqueue(44);});
-        pickAction(mid,Lang.t("上页 -","Prev -"),CLAY,false,()->{if(!canType())return;enqueue(45);});
-        pickAction(mid,Lang.t("下页 =","Next ="),CLAY,false,()->{if(!canType())return;enqueue(46);});
-        pickAction(mid,Lang.t("退格","Bksp"),BOX,false,()->{if(!canType())return;if(phone!=null)phone.backspaceOne();else enqueue(42);});
-        pickAction(mid,Lang.t("回车","Enter"),BOX,false,()->{if(!canType())return;if(phone!=null)phone.clearComposing();enqueue(40);});
+        pickAction(mid,Lang.t("空格·第1","Space·1"),BOX,true,()->{if(!canType())return false;if(phone!=null)phone.clearComposing();return enqueue(44);});
+        pickAction(mid,Lang.t("上页 -","Prev -"),CLAY,false,()->{if(!canType())return false;return enqueue(45);});
+        pickAction(mid,Lang.t("下页 =","Next ="),CLAY,false,()->{if(!canType())return false;return enqueue(46);});
+        pickAction(mid,Lang.t("退格","Bksp"),BOX,false,()->{if(!canType())return false;return phone!=null?phone.backspaceOne():enqueue(42);});
+        pickAction(mid,Lang.t("回车","Enter"),BOX,false,()->{if(!canType())return false;if(phone!=null)phone.clearComposing();return enqueue(40);});
 
         LinearLayout nums=line(controls);
         int numBg=prefs.getBoolean("sage",false)?0xffc9dcd1:0xffd7dfd4;
         for(int i=1;i<=9;i++){
             final int code=29+i;
-            TextView v=button(String.valueOf(i),view->{if(!canType())return;if(phone!=null)phone.clearComposing();enqueue(code);});
+            TextView v=button(String.valueOf(i),view->{if(!canType())return;if(phone!=null)phone.clearComposing();if(enqueue(code))keyTap(view);});
             style(v,false,numBg);
             add(nums,v,0,-1,1,1);
         }

@@ -23,6 +23,7 @@ final class Actions {
         for(int i=0;i<special.length;i++)names.put(special[i],40+i);
         String[] nav={"PrtSc","Scroll Lock","Pause","Ins","Home","PgUp","Del","End","PgDn","→","←","↓","↑"};
         for(int i=0;i<nav.length;i++)names.put(nav[i],70+i);
+        names.put(Lang.t("仅修饰键","Modifiers only"),0);
         try{
             JSONArray a=new JSONArray(ui.getPreferences(0).getString("customKeys","[]"));
             for(int i=0;i<a.length();i++)if(a.optJSONObject(i)!=null)custom.add(a.optJSONObject(i));
@@ -44,7 +45,7 @@ final class Actions {
         LinearLayout r=ui.layout(true);ui.add(area,r,-1,ui.wide?46:56,0,0);return r;
     }
     void key(LinearLayout r,String title,int stroke){
-        TextView v=ui.button(title,b->ui.shortcut(stroke>>8,stroke&255));
+        TextView v=ui.button(title,b->{if(ui.shortcut(stroke>>8,stroke&255))ui.keyTap(b);});
         ui.add(r,v,0,-1,1,3);
     }
     void group(String labels,int... keys){
@@ -56,10 +57,13 @@ final class Actions {
         for(int i=0;i<4;i++)ui.style(tabs[i],i==section);
         if(pos==0){
             ui.add(area,ui.label(Lang.t("常用电脑快捷键","Desktop Shortcuts"),13,Main.MUTED),-1,30,0,0);
+            LinearLayout lang=row();
+            key(lang,Lang.t("中/英 · 左Shift","CN/EN · L-Shift"),2<<8);
+            key(lang,Lang.t("Win+空格 · 输入法","Win+Space · IME"),0x82c);
+            group(Lang.t("新标签 关标签 文件管理","NewTab CloseTab Files"),0x117,0x11a,0x808);
             group(Lang.t("复制 粘贴 剪切 全选","Copy Paste Cut All"),0x106,0x119,0x11b,0x104);
             group(Lang.t("撤销 重做 保存 查找","Undo Redo Save Find"),0x11d,0x11c,0x116,0x109);
             group(Lang.t("切换窗口 桌面 截图 锁屏","Switch Desktop Snip Lock"),0x42b,0x807,0xa16,0x80f);
-            group(Lang.t("输入法 新标签 关标签 文件管理","IME NewTab CloseTab Files"),0x82c,0x117,0x11a,0x808);
             group(Lang.t("运行 终端 放映 退出","Run Term Present Esc"),0x243,0x135,62,41);
             group(Lang.t("上一页 下一页 任务管理器","PgUp PgDn TaskMgr"),75,78,0x329);
             ui.add(area,ui.button(Lang.t("特殊符号（二级菜单）","Special Symbols"),v->moreSymbols()),-1,46,0,3);
@@ -76,7 +80,7 @@ final class Actions {
             LinearLayout r=null;
             for(int i=0;i<ids.length;i++){
                 if(i%3==0)r=row();final int id=ids[i];
-                ui.add(r,ui.button(titles[i],v->ui.mediaTap(id)),0,-1,1,3);
+                ui.add(r,ui.button(titles[i],v->{if(ui.mediaTap(id))ui.keyTap(v);}),0,-1,1,3);
             }
         }else{
             ui.add(area,ui.button(Lang.t("＋ 新建快捷键","＋ New Shortcut"),v->edit(-1)),-1,48,0,3);
@@ -88,7 +92,7 @@ final class Actions {
                     if(r!=null && used<4)ui.add(r,new Space(ui),0,-1,4-used,0);
                     r=row();used=0;
                 }
-                TextView v=ui.button(item.optString("name"),x->ui.shortcut(item.optInt("mods"),item.optInt("key")));
+                TextView v=ui.button(item.optString("name"),x->{if(ui.shortcut(item.optInt("mods"),item.optInt("key")))ui.keyTap(x);});
                 v.setOnLongClickListener(x->{edit(index);return true;});ui.add(r,v,0,-1,w,3);used+=w;
             }
             if(r!=null && used<4)ui.add(r,new Space(ui),0,-1,4-used,0);
@@ -113,7 +117,7 @@ final class Actions {
         for(int i=0;i<items.length;i++){
             if(i%cols==0)r=ui.layout(true);
             final String sym=items[i];
-            TextView b=ui.button(sym,v->{ui.typeText(sym);if(holder[0]!=null)holder[0].dismiss();});
+            TextView b=ui.button(sym,v->{if(ui.typeText(sym))ui.keyTap(v);if(holder[0]!=null)holder[0].dismiss();});
             ui.add(r,b,0,-1,1,2);
             if(i%cols==cols-1 || i==items.length-1){
                 int rem=cols-1-(i%cols);
@@ -137,7 +141,7 @@ final class Actions {
             b.setChecked((item.optInt("mods")&(1<<i))!=0);ui.add(flags,b,0,48,1,0);
         }
         ui.add(form,flags,-1,52,0,0);
-        Spinner key=spinner(form,names.keySet().toArray(new String[0]),new ArrayList<>(names.values()).indexOf(item.optInt("key")));
+        Spinner key=spinner(form,names.keySet().toArray(new String[0]),new ArrayList<>(names.values()).indexOf(item.has("key")?item.optInt("key"):4));
         Spinner width=spinner(form,Lang.en?new String[]{"Width · 1 col","Width · 2 cols","Width · 3 cols","Width · Full"}
             :new String[]{"宽度 · 一格","宽度 · 两格","宽度 · 三格","宽度 · 整行"},item.optInt("width",1)-1);
         String[] positions=new String[custom.size()+(index<0?1:0)];
@@ -145,18 +149,22 @@ final class Actions {
         Spinner pos=spinner(form,positions,index<0?custom.size():index);
         ScrollView sc=new ScrollView(ui);sc.addView(form);
         AlertDialog.Builder dialog=new AlertDialog.Builder(ui).setTitle(Lang.t("自定义快捷键","Custom Shortcut")).setView(sc)
-            .setNegativeButton(Lang.t("取消","Cancel"),null).setPositiveButton(Lang.t("保存","Save"),(d,n)->{
-                int mask=0;String combo="";
-                for(int i=0;i<4;i++)if(boxes[i].isChecked()){mask|=1<<i;combo+=labels[i]+"+";}
-                String name=title.getText().toString().trim(),k=(String)key.getSelectedItem();
-                try{
-                    item.put("name",name.isEmpty()?combo+k:name).put("key",names.get(k)).put("mods",mask).put("width",width.getSelectedItemPosition()+1);
-                    if(index>=0)custom.remove(index);
-                    custom.add(pos.getSelectedItemPosition(),item);save();
-                }catch(JSONException e){ui.toast(Lang.t("保存失败","Save failed"));}
-            });
+            .setNegativeButton(Lang.t("取消","Cancel"),null).setPositiveButton(Lang.t("保存","Save"),null);
         if(index>=0)dialog.setNeutralButton(Lang.t("删除","Delete"),(d,n)->{custom.remove(index);save();});
-        dialog.show();
+        AlertDialog shown=dialog.show();
+        shown.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            int mask=0;String combo="";
+            for(int i=0;i<4;i++)if(boxes[i].isChecked()){mask|=1<<i;combo+=labels[i]+"+";}
+            String name=title.getText().toString().trim(),k=(String)key.getSelectedItem();
+            int kc=names.get(k);
+            if(mask==0 && kc==0){ui.toast(Lang.t("请选择按键或至少勾选一个修饰键","Pick a key or check at least one modifier"));return;}
+            String auto=kc==0?(combo.isEmpty()?Lang.t("仅修饰键","Modifiers"):combo.substring(0,combo.length()-1)):combo+k;
+            try{
+                item.put("name",name.isEmpty()?auto:name).put("key",kc).put("mods",mask).put("width",width.getSelectedItemPosition()+1);
+                if(index>=0)custom.remove(index);
+                custom.add(pos.getSelectedItemPosition(),item);save();shown.dismiss();
+            }catch(JSONException e){ui.toast(Lang.t("保存失败","Save failed"));}
+        });
     }
     void save(){ui.getPreferences(0).edit().putString("customKeys",new JSONArray(custom).toString()).apply();show(3);}
 }

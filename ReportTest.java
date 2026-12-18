@@ -37,6 +37,14 @@ public class ReportTest {
         check(mixed.remove().report(2)[0]==0);
         check(mixed.remove().report(2)[0]==2);
         check(mixed.isEmpty());
+        // A modifier-only tap must release before the next letter, even in a burst.
+        for(int stroke:new int[]{0x200,0x300,0x600,0x82c}){
+            mixed.tap(stroke,9);
+            mixed.tap(4,9);
+            for(int expected:new int[]{stroke,0,4,0})
+                check(decode(mixed.remove().report(0))==expected);
+            check(mixed.isEmpty());
+        }
         parse(Reports.MAP,64,40,8);
         parse(Reports.COMPACT,56,40,0);
         bytes(Reports.classicPayload(1,Reports.key(1,76),true),"01 00 4C 00 00 00 00");
@@ -169,6 +177,9 @@ public class ReportTest {
         board.hold(4);board.press(43);board.release(43);check(board.mods()==4);
         board.lift(4,false);check(board.mods()==0);
         board.hold(8);board.lift(8,true);check(board.mods()==0);
+        KeyState late=new KeyState();
+        late.hold(2);late.clear();late.lift(2,false);check(late.mods()==0);
+        late.hold(2);late.lift(2,false);check(late.mods()==2);late.lift(2,false);check(late.mods()==2);
         bytes(Reports.media(205),"CD 00");bytes(Reports.media(0),"00 00");bytes(Reports.media(0x224),"24 02");
         bytes(Reports.mouse(4,0,0,0),"04 00 00 00 00");
         Gestures g=new Gestures();g.begin(0,0,100,0);

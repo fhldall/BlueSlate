@@ -27,7 +27,10 @@
 
 - **Ultra-lightweight (~95 KB APK)**: Pure Java + Android SDK with zero third-party dependencies and no Gradle required. Builds offline in seconds.
 - **Zero companion software**: Presents itself as a standard Bluetooth HID peripheral (Keyboard + Mouse + Consumer Control).
-- **Classic Bluetooth HID (`v2.7.2`)**: Uses Android's standard `BluetoothHidDevice` profile with automatic foreground keepalive during pairing (prevents Android 14/15 from dropping `0x1124` when system passkey dialogs appear). **BLE HID mode is temporarily disabled** while BLE Device Information (PnP ID) metadata is being reviewed (source code is retained for a future fix). Same-package upgrades from a previous BLE setting fall back to Classic Bluetooth automatically; if you previously installed an older build with a different package name, it will not upgrade in place — stop (or uninstall) the old app first to avoid service conflicts, and re-pair on both devices if it cannot connect.
+- **Classic Bluetooth HID (`v2.7.4`)**: Uses Android's standard `BluetoothHidDevice` profile with automatic foreground keepalive during pairing (prevents Android 14/15 from dropping `0x1124` when system passkey dialogs appear). **BLE HID mode is temporarily disabled** while BLE Device Information (PnP ID) metadata is being reviewed (source code is retained for a future fix). Same-package upgrades from a previous BLE setting fall back to Classic Bluetooth automatically; if you previously installed an older build with a different package name, it will not upgrade in place — stop (or uninstall) the old app first to avoid service conflicts, and re-pair on both devices if it cannot connect.
+- **Host input switching**. In Shortcuts → Common, tap the language toggle to send Left Shift once. Enable Shift switching in the host IME. Win + Space cycles system input methods or keyboard layouts. Custom shortcuts can use modifiers alone.
+- **Key haptics**. The separate setting defaults to on and follows system touch feedback for BlueSlate keys and shortcuts. Your phone IME controls its own haptics.
+- **Touchpad haptics**. Click and drag feedback defaults to on. Motion and scroll feedback defaults to off. Both can be set independently of key haptics. All three require system touch feedback.
 - **Privacy by design**: Declares **no `INTERNET`**, **no Location**, **no Storage**, and **no Accessibility** permissions. Zero ads, zero accounts, zero analytics.
 - **Polished daily typing UX**:
   - Uses your phone's normal IME without triggering OEM "secure/password keyboard" hijacks.
@@ -49,12 +52,12 @@
 | **Windows 10** | None | Standard Classic BT HID | Expected compatible, pending community hardware feedback; standard HID |
 | **macOS** | None | Standard Classic BT HID | Expected compatible, pending community hardware feedback; standard HID (`Win` key sends `GUI / Command ⌘`) |
 | **Linux / SteamOS / ChromeOS** | None | Standard Classic BT HID | Expected compatible, pending community hardware feedback; standard HID |
-| **iPadOS / iOS** | None | Standard Classic BT HID | Expected compatible, pending community hardware feedback; standard HID (`Win` → `⌘`; BLE is temporarily disabled in `v2.7.2`) |
+| **iPadOS / iOS** | None | Standard Classic BT HID | Expected compatible, pending community hardware feedback; standard HID (`Win` → `⌘`; BLE is temporarily disabled in `v2.7.4`) |
 | **Android / Android TV / TV Box** | None | Standard Classic BT HID | Expected compatible, pending community hardware feedback; standard HID, handy for couch navigation, search, and general typing (do not send passwords, 2FA codes, or secrets) |
 
 ## Transports
 
-| Mode | Underlying API | Status in v2.7.2 | Notes |
+| Mode | Underlying API | Status in v2.7.4 | Notes |
 | --- | --- | --- | --- |
 | **Classic Bluetooth HID** | `BluetoothHidDevice` | **Enabled** | Supports 8-byte & 9-byte keyboard report formats and Mouse-Only mode; requires a phone ROM that exposes Android's `BluetoothHidDevice` profile. |
 | **BLE HID** | `BluetoothGattServer` (`0x1812`) | **Temporarily disabled** | Source retained in `BleLink.java`, disabled at runtime pending BLE PnP ID verification. Same-package upgrades from old BLE settings fall back to Classic Bluetooth; older builds with a different package name do not upgrade in place — stop (or uninstall) the old app first. |
@@ -123,7 +126,7 @@ See [docs/BUILD.md](docs/BUILD.md) for signing details and PowerShell examples.
 
 - **Dropped or swapped letters while typing fast**: Classic BT defaults to **Safe typing pace** (`50 ms` interval, saved per host & mode). Re-enable it if characters drop, or open [the offline host typing test page](蓝触板-电脑收字测试.html) locally in your host browser and run **Settings → Burst Typing Test** (`38` ASCII chars) to verify.
 - **Touchpad works, keyboard does not**: Try toggling **8-byte / 9-byte keyboard report** in Settings, then remove old pairings on both sides and re-pair.
-- **Migrated from an older build / BLE mode and cannot reconnect**: BLE mode is temporarily disabled in `v2.7.2`. Stop (or uninstall) any older build using a different package name first; if it still cannot connect, remove the previous pairing manually in both the phone and host Bluetooth settings, then tap **Connect → Pair New Device** to pair over Classic Bluetooth.
+- **Migrated from an older build / BLE mode and cannot reconnect**: BLE mode is temporarily disabled in `v2.7.4`. Stop (or uninstall) any older build using a different package name first; if it still cannot connect, remove the previous pairing manually in both the phone and host Bluetooth settings, then tap **Connect → Pair New Device** to pair over Classic Bluetooth.
 - **Stop queued text immediately**: Tap the top status bar to abort queued typing at once.
 
 ## Documentation & License

@@ -29,7 +29,7 @@ def compile_java(dest, dependencies, sources):
 def test(work, classes):
     generated = OUT / "generated"
     generated.mkdir(exist_ok=True)
-    for case in ("sim", "profiles", "lifecycle", "classic_only", "diagnostic_cases", "recovery"):
+    for case in ("sim", "profiles", "lifecycle", "classic_only", "keyboard_cases", "diagnostic_cases", "recovery"):
         run(sys.executable, "-X", "utf8", "qa/" + case + ".py")
     stubs = [generated / (name + ".java") for name in
              ("RadioTest", "Profiles", "ConnectionService", "ClassicOnlyTest", "Recovery")]
