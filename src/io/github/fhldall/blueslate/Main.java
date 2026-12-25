@@ -533,6 +533,7 @@ public final class Main extends Activity {
     boolean canType(){
         if(link.host==null){warnDisconnected();return false;}
         if(link.switching!=null){toast(Lang.t("正在切换设备","Switching host…"));return false;}
+        if(pendingText>1024){toast(Lang.t("正在发送剪贴板，点顶部状态可停止","Sending clipboard; tap the top status to stop"));return false;}
         if(link.mouseOnly){toast(Lang.t("仅鼠标模式不支持键盘","Keyboard disabled in Mouse-Only mode"));return false;}
         if(link.bleMode && (link.ble==null || !link.ble.keyboardReady())){toast(Lang.t("电脑尚未启用 BLE 键盘","Host has not enabled BLE keyboard"));return false;}
         return true;
@@ -570,19 +571,40 @@ public final class Main extends Activity {
         ClipboardManager cm=getSystemService(ClipboardManager.class);
         ClipData c=cm.getPrimaryClip();
         if(c==null||c.getItemCount()==0||c.getItemAt(0).getText()==null){toast(Lang.t("剪贴板里没有文字","Clipboard is empty"));return;}
-        String s=c.getItemAt(0).getText().toString();
+        CharSequence raw=c.getItemAt(0).getText();
         BluetoothDevice target=link.host;
         if(!canType())return;
+        if(raw.length()>Paste.MAX){toast(Lang.t("剪贴板超过 "+Paste.MAX+" 个字符，请分段复制","Clipboard exceeds "+Paste.MAX+" characters; copy it in parts"));return;}
+        Paste paste=new Paste(raw.toString());
+        String s=paste.text;
+        if(s.trim().isEmpty() && paste.skipped>0){
+            if(Typing.hasCjk(raw.toString()))warnChineseInput();
+            else toast(Lang.t("剪贴板里没有键盘能打出的字符","Clipboard has no characters a US keyboard can type"));
+            return;
+        }
+        if(s.isEmpty()){toast(Lang.t("剪贴板里没有文字","Clipboard is empty"));return;}
         String preview=s.length()>140
             ? s.substring(0,140)+Lang.t("\n…（仅预览前 140 字，点发送将逐键输入全部 "+s.length()+" 个字符）","\n… (showing first 140 chars; Send types all "+s.length()+" chars)")
             : s;
+        String notes="";
+        if(paste.skipped>0)notes+=Lang.t("将跳过 "+paste.skipped+" 个键盘打不出的字符："+paste.sample+"\n\n","Skips "+paste.skipped+" characters a US keyboard cannot type: "+paste.sample+"\n\n");
+        if(paste.replaced>0)notes+=Lang.t("已把 "+paste.replaced+" 个弯引号、长破折号等换成英文符号。\n\n",paste.replaced+" typographic characters (curly quotes, dashes…) become ASCII.\n\n");
+        int seconds=Paste.seconds(s.length(),StrokeQueue.interval(link.bleMode,optionValue("safeKeys",!link.bleMode)));
+        if(seconds>=10)notes+=Lang.t("预计约 "+Paste.duration(seconds,false)+"，期间请停留在此页面，不要转屏或切后台。\n\n","Takes about "+Paste.duration(seconds,true)+". Stay on this page; do not rotate or leave the app.\n\n");
         new AlertDialog.Builder(this).setTitle(Lang.t("向 "+link.name(target)+" 逐键发送？","Type clipboard to "+link.name(target)+"?"))
-            .setMessage(Lang.t(s.length()+" 个字符，换行会触发回车。请先确认电脑光标位置。\n\n",s.length()+" chars. Newlines send Enter. Check host cursor first.\n\n")+preview)
+            .setMessage(Lang.t(s.length()+" 个字符，换行会触发回车。请先确认电脑光标位置，切到英文输入并关闭大写锁定。\n\n",s.length()+" chars. Newlines send Enter. Check the host cursor, switch the host IME to English and turn Caps Lock off.\n\n")+notes+preview)
             .setPositiveButton(Lang.t("发送","Send"),(d,i)->{if(!target.equals(link.host)){toast(Lang.t("设备已切换","Host changed"));return;}
                 if(chord.mods()!=0 || typing){toast(Lang.t("请先取消修饰键并等待输入结束","Release modifiers and wait for typing to finish"));return;}
-                typeText(s);
+                sendPaste(s);
                 if(typing && s.length()>20)toast(Lang.t("点击顶部状态可停止发送","Tap top status bar to stop"));})
             .setNegativeButton(Lang.t("取消","Cancel"),null).show();
+    }
+    void sendPaste(String text){
+        if(!canType())return;
+        if(chord.busy()){toast(Lang.t("请先松开普通键","Release held keys first"));return;}
+        int[] batch=new int[text.length()];
+        for(int i=0;i<batch.length;i++)batch[i]=Typing.stroke(text.charAt(i));
+        submit(batch);
     }
     final Runnable mediaUp=()->link.media(0);
     boolean mediaTap(int usage){
@@ -648,6 +670,7 @@ public final class Main extends Activity {
         TextView v=button(name,null);
         v.setOnTouchListener((b,e)->{
             int a=e.getActionMasked();
+            if(a==0 && pendingText>1024 && !canType())return true;
             if(a==0){chord.hold(flag);keyTap(b);}
             else if(a==1 || a==3)chord.lift(flag,a==3);
             else return true;
@@ -793,7 +816,7 @@ public final class Main extends Activity {
 
     void resumeTransport(){
         link.foreground=true;link.schedulePulse();keysShown=page==1;
-        link.init();link.background();
+        link.init();link.restartRetry();link.background();
         if(link.ble!=null && link.host!=null)link.ble.requestPriority();
     }
     @Override protected void onResume(){

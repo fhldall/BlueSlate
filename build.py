@@ -29,14 +29,14 @@ def compile_java(dest, dependencies, sources):
 def test(work, classes):
     generated = OUT / "generated"
     generated.mkdir(exist_ok=True)
-    for case in ("sim", "profiles", "lifecycle", "classic_only", "keyboard_cases", "diagnostic_cases", "recovery"):
+    for case in ("sim", "profiles", "lifecycle", "classic_only", "keyboard_cases", "diagnostic_cases", "recovery", "foreground"):
         run(sys.executable, "-X", "utf8", "qa/" + case + ".py")
     stubs = [generated / (name + ".java") for name in
-             ("RadioTest", "Profiles", "ConnectionService", "ClassicOnlyTest", "Recovery")]
+             ("RadioTest", "Profiles", "ConnectionService", "ClassicOnlyTest", "Recovery", "Foreground")]
     tests = work / "tests"
     compile_java(tests, classes, ["ReportTest.java", "qa/DescriptorTest.java", *stubs])
     for case in ("io.github.fhldall.blueslate.ReportTest", "io.github.fhldall.blueslate.DescriptorTest",
-                 "io.github.fhldall.blueslate.RadioTest", "io.github.fhldall.blueslate.Profiles", "ConnectionService", "io.github.fhldall.blueslate.ClassicOnlyTest", "Recovery"):
+                 "io.github.fhldall.blueslate.RadioTest", "io.github.fhldall.blueslate.Profiles", "ConnectionService", "io.github.fhldall.blueslate.ClassicOnlyTest", "Recovery", "Foreground"):
         run("java", "-Dfile.encoding=UTF-8", "-cp", os.pathsep.join(map(str, (tests, classes))), case)
     run(sys.executable, "-X", "utf8", "qa/ble_timeout_probe.py")
 

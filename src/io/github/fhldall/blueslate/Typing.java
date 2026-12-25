@@ -10,6 +10,11 @@ final class Typing {
         for(int j=i;j<sent.length();j++)out.append('\b');
         return out.append(value.substring(i)).toString();
     }
+    static String backspaces(int count){
+        StringBuilder out=new StringBuilder();
+        for(int i=0;i<count;i++)out.append('\b');
+        return out.toString();
+    }
     static boolean hasCjk(String value){
         if(value==null)return false;
         for(int i=0;i<value.length();i++){

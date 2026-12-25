@@ -9,6 +9,8 @@ final class PhoneInput extends EditText {
     final Main ui;
     final boolean direct;
     String sent="",recent="";
+    // The host text is unknown here, so bound what one IME request may erase.
+    static final int MAX_DELETE=20;
     void resetInput(){sent="";recent="";getText().clear();ui.syncPickMode();}
     void clearComposing(){
         boolean had=!sent.isEmpty() || !recent.isEmpty() || length()>0;
@@ -128,8 +130,11 @@ final class PhoneInput extends EditText {
                     if(ok && !sent.isEmpty() && ui.phone==PhoneInput.this)update(getText().toString(),false);
                     return ok;
                 }
-                if(left>0){if(ui.type("\b")){recent=Typing.trackPinyin(recent,"\b");ui.syncPickMode();}}
-                else if(right>0)ui.enqueue(76);
+                if(left>0){
+                    String erase=Typing.backspaces(Math.min(left,MAX_DELETE));
+                    if(ui.type(erase)){recent=Typing.trackPinyin(recent,erase);ui.syncPickMode();}
+                }
+                for(int i=Math.min(right,MAX_DELETE);i>0 && ui.enqueue(76);i--){}
                 return true;
             }
             @Override public boolean deleteSurroundingTextInCodePoints(int left,int right){
