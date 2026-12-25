@@ -37,7 +37,14 @@ class Recovery {
     r=new Recovery();r.permitted=false;r.checkLink(r.host);check(r.host==null && r.delay==0);
     r=new Recovery();r.connection=2;r.failedKeys(r.host);check(r.host!=null && r.releases==1 && r.delay==0);
     r=new Recovery();BluetoothDevice next=new BluetoothDevice();r.switching=next;r.reset("");check(r.pending==next && r.delay==0);
-    r=new Recovery();r.host=null;for(int d:new int[]{900,2500,5000,10000,0}){r.retry();check(r.delay==d);}
+    r=new Recovery();r.host=null;for(int d:new int[]{900,2500,5000,10000,30000,60000,120000,300000,300000}){r.retry();check(r.delay==d);}
+    r.restartRetry();check(r.delay==900 && r.tries==1);
+    r.tries=MAX_TRIES;r.retry();check(r.delay==0 && r.tries==0);
+    r.restartRetry();check(r.delay==900);
+    r=new Recovery();r.restartRetry();check(r.delay==0);
+    r=new Recovery();r.host=null;r.manual=true;r.restartRetry();check(r.delay==0 && r.tries==0);
+    r=new Recovery();r.host=null;r.auto=false;r.restartRetry();check(r.delay==0);
+    r=new Recovery();r.host=null;r.pending=new BluetoothDevice();r.tries=7;r.restartRetry();check(r.delay==0 && r.tries==0);
     System.out.println("Recovery checks passed: stale state, retry limits, manual disconnect, permissions, host switch");
  }
 }

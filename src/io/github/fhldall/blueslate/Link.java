@@ -198,6 +198,7 @@ final class Link extends BluetoothHidDevice.Callback implements BluetoothProfile
             if(closed)return;
             String a=i.getAction();
             if(!allowed())return;
+            if(Intent.ACTION_SCREEN_ON.equals(a)){restartRetry();background();return;}
             if(BluetoothDevice.ACTION_BOND_STATE_CHANGED.equals(a)){
                 BluetoothDevice d=i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
                 if(d!=null && ble!=null)ble.subscriptions(d);
@@ -217,6 +218,7 @@ final class Link extends BluetoothHidDevice.Callback implements BluetoothProfile
     void registerEvents(){
         IntentFilter f=new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED);
         f.addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
+        f.addAction(Intent.ACTION_SCREEN_ON);
         if(Build.VERSION.SDK_INT>=33)service.registerReceiver(receiver,f,Context.RECEIVER_EXPORTED);
         else service.registerReceiver(receiver,f);
     }
@@ -238,8 +240,7 @@ final class Link extends BluetoothHidDevice.Callback implements BluetoothProfile
     void background(){
         boolean keepPairing=!closed && pairing && allowed();
         boolean use=keepPairing || (!closed && !manual && allowed() && prefs.getBoolean("background",true)
-            && (host!=null || pending!=null || (serviceStarted && tries>0 && tries<=4)));
-        Intent intent=new Intent(service,ConnectionService.class);
+            && (host!=null || pending!=null || (serviceStarted && tries>0)));
         if(!use){
             if(serviceStarted)service.endForeground();
             serviceStarted=false;return;
@@ -249,7 +250,7 @@ final class Link extends BluetoothHidDevice.Callback implements BluetoothProfile
             ui.askNotifications();
         }
         if(!foreground || serviceStarted)return;
-        try{service.startForegroundService(intent);serviceStarted=true;}
+        try{service.beginForeground();serviceStarted=true;}
         catch(RuntimeException e){status(tr("后台保活不可用，请保持应用在前台","Background service unavailable; keep app open"));}
     }
     void stopRetry(){handler.removeCallbacks(reconnect);tries=0;}
@@ -259,12 +260,21 @@ final class Link extends BluetoothHidDevice.Callback implements BluetoothProfile
         return prefs.getBoolean("singleReport",false);
     }
     String savedKey(){return bleMode?"lastBle":"lastClassic";}
+    // Quick attempts first, then slow ones for a host that is asleep.
+    // Handler time stops while the phone sleeps, so screen-on and resume start over.
+    static final int[] RETRY_DELAYS={900,2500,5000,10000,30000,60000,120000};
+    static final int SLOW_RETRY=300000,MAX_TRIES=30;
+    static int retryDelay(int attempt){return attempt<RETRY_DELAYS.length?RETRY_DELAYS[attempt]:SLOW_RETRY;}
+    void restartRetry(){
+        if(closed || manual || host!=null)return;
+        tries=0;retry();
+    }
     void retry(){
         handler.removeCallbacks(reconnect);
         if(closed || manual || host!=null || pending!=null || !ready || !allowed()
             || !prefs.getBoolean("auto",true) || !prefs.contains(savedKey()) || !adapter.isEnabled())return;
-        if(tries>=4){tries=0;background();status(tr("自动重连未成功，请点连接","Auto-reconnect failed; tap Connect"));return;}
-        handler.postDelayed(reconnect,new int[]{900,2500,5000,10000}[tries++]);
+        if(tries>=MAX_TRIES){tries=0;background();status(tr("自动重连未成功，请点连接","Auto-reconnect failed; tap Connect"));return;}
+        handler.postDelayed(reconnect,retryDelay(tries++));
     }
     void attempt(){
         if(closed || host!=null || pending!=null || manual || !allowed() || !adapter.isEnabled())return;

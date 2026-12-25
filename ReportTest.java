@@ -324,6 +324,19 @@ public class ReportTest {
         int buzzes=0;
         for(int ms=1001;ms<=2000;ms++)if(pulse.moved(10,0,ms))buzzes++;
         check(buzzes==11);
+        Paste paste=new Paste("\u201cHi\u201d\u00a0it\u2019s\u2026\r\nok\r\u2014\tx");
+        check(paste.text.equals("\"Hi\" it's...\nok\n-\tx") && paste.replaced==6 && paste.skipped==0);
+        paste=new Paste("a\u00e9b\u4f60\u00e9\ud83d\ude00\b\u001b\u007fc");
+        check(paste.text.equals("abc") && paste.skipped==7 && paste.sample.equals("\u00e9\u4f60\ud83d\ude00"));
+        StringBuilder printable=new StringBuilder("\n\t");
+        for(char c=' ';c<='~';c++)printable.append(c);
+        paste=new Paste(printable.toString());
+        check(paste.text.equals(printable.toString()) && paste.replaced==0 && paste.skipped==0);
+        check(new Paste("\u4f60\u597d").text.isEmpty() && new Paste("").text.isEmpty());
+        check(Paste.seconds(1024,50)==102 && Paste.seconds(10000,22)==440);
+        check(Paste.duration(59,true).equals("59 s") && Paste.duration(1000,true).equals("17 min"));
+        check(Typing.backspaces(3).equals("\b\b\b") && Typing.backspaces(0).isEmpty());
+        check(Typing.trackPinyin("nihao",Typing.backspaces(3)).equals("ni"));
         System.out.println(tests+" checks passed");
     }
 }
