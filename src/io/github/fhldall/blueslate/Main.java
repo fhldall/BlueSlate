@@ -670,6 +670,7 @@ public final class Main extends Activity {
         TextView v=button(name,null);
         v.setOnTouchListener((b,e)->{
             int a=e.getActionMasked();
+            if(a==0 && pendingText>1024 && !canType())return true;
             if(a==0){chord.hold(flag);keyTap(b);}
             else if(a==1 || a==3)chord.lift(flag,a==3);
             else return true;
